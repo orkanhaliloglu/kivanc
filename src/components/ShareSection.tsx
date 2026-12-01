@@ -1,11 +1,12 @@
 import React from 'react';
 import { WorkoutPlanMap, DailyRecordsMap } from '../types';
-import { buildWeeklySummary, buildReportHtml } from '../constants';
+import { DEFAULT_SLEEP_GOAL, buildWeeklySummary, buildReportHtml } from '../constants';
 
 interface ShareSectionProps {
   selectedDate: string;
   plans: WorkoutPlanMap;
   records: DailyRecordsMap;
+  sleepGoal?: string;
   onNotice: (msg: string) => void;
 }
 
@@ -13,10 +14,11 @@ export const ShareSection: React.FC<ShareSectionProps> = ({
   selectedDate,
   plans,
   records,
+  sleepGoal = DEFAULT_SLEEP_GOAL,
   onNotice,
 }) => {
   const handleCopySummary = async () => {
-    const summaryText = buildWeeklySummary(selectedDate, plans, records);
+    const summaryText = buildWeeklySummary(selectedDate, plans, records, sleepGoal);
     try {
       await navigator.clipboard.writeText(summaryText);
       onNotice('Haftalık özet panoya kopyalandı');
@@ -32,7 +34,7 @@ export const ShareSection: React.FC<ShareSectionProps> = ({
   };
 
   const handleDownloadTxt = () => {
-    const summaryText = buildWeeklySummary(selectedDate, plans, records);
+    const summaryText = buildWeeklySummary(selectedDate, plans, records, sleepGoal);
     const blob = new Blob([summaryText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -44,7 +46,7 @@ export const ShareSection: React.FC<ShareSectionProps> = ({
   };
 
   const handleDownloadReport = () => {
-    const htmlReport = buildReportHtml(selectedDate, plans, records);
+    const htmlReport = buildReportHtml(selectedDate, plans, records, sleepGoal);
     const blob = new Blob([htmlReport], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

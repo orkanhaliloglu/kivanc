@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getSupabaseConfig, getSupabase } from '../config';
+import { DEFAULT_SLEEP_GOAL } from '../constants';
 import { Profile } from '../types';
 
 interface LoginGateProps {
@@ -51,7 +52,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
       // Fetch user profile
       const { data: profileData, error: profileErr } = await client
         .from('profiles')
-        .select('id,email,full_name,role')
+        .select('id,email,full_name,role,sleep_goal')
         .eq('id', data.session.user.id)
         .single();
 
@@ -62,6 +63,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
           email: data.session.user.email || email,
           full_name: (data.session.user.user_metadata?.full_name as string) || email.split('@')[0],
           role: 'athlete',
+          sleep_goal: DEFAULT_SLEEP_GOAL,
         };
         onSuccess(fallbackProfile, data.session.access_token);
       } else {

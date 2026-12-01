@@ -5,6 +5,7 @@ export interface Profile {
   email: string;
   full_name: string;
   role: Role;
+  sleep_goal?: string;
 }
 
 export interface WorkoutPlan {

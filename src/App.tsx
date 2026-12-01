@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Profile, WorkoutPlanMap, DailyRecordsMap, DailyRecordData, WorkoutPlan } from './types';
-import { defaultPlans, iso, buildWeeklySummary } from './constants';
+import { DEFAULT_SLEEP_GOAL, defaultPlans, iso, buildWeeklySummary } from './constants';
 import { getSupabase, getSupabaseConfig } from './config';
 import { LoginGate } from './components/LoginGate';
 import { Header } from './components/Header';
@@ -185,7 +185,7 @@ export const App: React.FC = () => {
     try {
       const { data, error } = await client
         .from('profiles')
-        .select('id,email,full_name,role')
+        .select('id,email,full_name,role,sleep_goal')
         .order('full_name');
 
       if (!error && data) {
@@ -225,7 +225,7 @@ export const App: React.FC = () => {
       if (data.session) {
         client
           .from('profiles')
-          .select('id,email,full_name,role')
+          .select('id,email,full_name,role,sleep_goal')
           .eq('id', data.session.user.id)
           .single()
           .then(({ data: profileData, error }) => {
@@ -239,6 +239,7 @@ export const App: React.FC = () => {
                   (data.session.user.user_metadata?.full_name as string) ||
                   (data.session.user.email ? data.session.user.email.split('@')[0] : 'Kullanıcı'),
                 role: 'athlete',
+                sleep_goal: DEFAULT_SLEEP_GOAL,
               };
               enterSession(fallback);
             }
@@ -507,9 +508,12 @@ export const App: React.FC = () => {
     }
   };
 
+  const activeProfile = profiles.find((p) => p.id === activeUserId) || profile;
+  const activeSleepGoal = activeProfile?.sleep_goal || DEFAULT_SLEEP_GOAL;
+
   // Top header share action (copies summary)
   const handleTopShare = async () => {
-    const summaryText = buildWeeklySummary(selectedDate, plans, records);
+    const summaryText = buildWeeklySummary(selectedDate, plans, records, activeSleepGoal);
     try {
       await navigator.clipboard.writeText(summaryText);
       showToast('Haftalık özet panoya kopyalandı');
@@ -623,6 +627,7 @@ export const App: React.FC = () => {
             selectedDate={selectedDate}
             plans={plans}
             record={currentRecord}
+            sleepGoal={activeSleepGoal}
             avatarUrl={avatarUrl}
             saveState={saveState}
             onUpdateRecord={handleUpdateRecord}
@@ -640,6 +645,7 @@ export const App: React.FC = () => {
             selectedDate={selectedDate}
             plans={plans}
             records={records}
+            sleepGoal={activeSleepGoal}
             onNotice={showToast}
           />
         </aside>

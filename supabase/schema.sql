@@ -6,6 +6,7 @@ create table if not exists public.profiles (
   email text not null,
   full_name text not null default '',
   role text not null default 'athlete' check (role in ('admin','athlete')),
+  sleep_goal text not null default '21:30' check (sleep_goal ~ '^([01]\d|2[0-3]):[0-5]\d$'),
   created_at timestamptz not null default now()
 );
 

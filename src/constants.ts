@@ -1,6 +1,7 @@
 import { WorkoutPlanMap, DailyRecordData } from './types';
 
 export const STORE_KEY = 'ritim-tracker-v1';
+export const DEFAULT_SLEEP_GOAL = '21:30';
 
 export const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
@@ -128,7 +129,8 @@ export function weekRange(selectedDateStr: string): [string, string] {
 export function buildWeeklySummary(
   selectedDateStr: string,
   plans: WorkoutPlanMap,
-  records: Record<string, DailyRecordData>
+  records: Record<string, DailyRecordData>,
+  sleepGoal = DEFAULT_SLEEP_GOAL
 ): string {
   const [a, b] = weekRange(selectedDateStr);
   const start = new Date(a + 'T12:00:00');
@@ -136,7 +138,7 @@ export function buildWeeklySummary(
   const lines: string[] = [
     'HAFTALIK UYKU, DERS & ANTRENMAN ÖZETİ',
     `${start.getDate()} ${monthNames[start.getMonth()]} – ${end.getDate()} ${monthNames[end.getMonth()]} ${start.getFullYear()}`,
-    'Uyku hedefi: 21:30\n',
+    `Uyku hedefi: ${sleepGoal}\n`,
   ];
 
   for (let i = 0; i < 7; i++) {
@@ -174,7 +176,8 @@ export function buildWeeklySummary(
 export function buildReportHtml(
   selectedDateStr: string,
   plans: WorkoutPlanMap,
-  records: Record<string, DailyRecordData>
+  records: Record<string, DailyRecordData>,
+  sleepGoal = DEFAULT_SLEEP_GOAL
 ): string {
   const [a, b] = weekRange(selectedDateStr);
   const start = new Date(a + 'T12:00:00');
@@ -201,7 +204,7 @@ export function buildReportHtml(
       p ? `${count}/${p.items.length} hareket` : 'Dinlenme'
     }</span></header><div class="sleep"><b>🌙 Uyku</b><span>${
       r.bed ? `Yatağa giriş: ${esc(r.bed)}` : 'Saat kaydı yok'
-    } · 21:30 hedefi: ${r.sleepGoal ? 'işaretlendi' : 'işaretlenmedi'}</span></div>${
+    } · ${esc(sleepGoal)} hedefi: ${r.sleepGoal ? 'işaretlendi' : 'işaretlenmedi'}</span></div>${
       r.lessonTitle || r.lesson
         ? `<div class="lesson"><b>📚 Ders${r.lessonTitle ? ` · ${esc(r.lessonTitle)}` : ''}</b><p>${
             r.lesson ? esc(r.lesson).replace(/\n/g, '<br>') : 'Açıklama girilmedi'
@@ -212,5 +215,5 @@ export function buildReportHtml(
     }</article>`;
   }
 
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Antrenör raporu · Ritim</title><style>body{max-width:760px;margin:28px auto;padding:0 14px;color:#203348;font:15px/1.5 system-ui}article{border:1px solid #dce5ed;border-radius:16px;padding:17px;margin:12px 0}header{display:flex;justify-content:space-between;align-items:center}.badge{background:#e2edf8;padding:4px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#2c5b88}ul{list-style:none;padding:0;columns:2;margin:10px 0}li{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0}li.done{color:#258062;font-weight:600}.sleep,.lesson{padding:10px 0;border-bottom:1px solid #ddd}.lesson p{white-space:pre-wrap;margin:6px 0}.note{background:#f4f7fa;padding:9px;border-radius:8px;font-size:13px;margin-top:10px}</style></head><body><h1>Ritim · Haftalık takip</h1><p>${start.getDate()} ${monthNames[start.getMonth()]} – ${end.getDate()} ${monthNames[end.getMonth()]} ${end.getFullYear()} · Uyku hedefi: 21:30</p>${cards}</body></html>`;
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Antrenör raporu · Ritim</title><style>body{max-width:760px;margin:28px auto;padding:0 14px;color:#203348;font:15px/1.5 system-ui}article{border:1px solid #dce5ed;border-radius:16px;padding:17px;margin:12px 0}header{display:flex;justify-content:space-between;align-items:center}.badge{background:#e2edf8;padding:4px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#2c5b88}ul{list-style:none;padding:0;columns:2;margin:10px 0}li{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0}li.done{color:#258062;font-weight:600}.sleep,.lesson{padding:10px 0;border-bottom:1px solid #ddd}.lesson p{white-space:pre-wrap;margin:6px 0}.note{background:#f4f7fa;padding:9px;border-radius:8px;font-size:13px;margin-top:10px}</style></head><body><h1>Ritim · Haftalık takip</h1><p>${start.getDate()} ${monthNames[start.getMonth()]} – ${end.getDate()} ${monthNames[end.getMonth()]} ${end.getFullYear()} · Uyku hedefi: ${esc(sleepGoal)}</p>${cards}</body></html>`;
 }

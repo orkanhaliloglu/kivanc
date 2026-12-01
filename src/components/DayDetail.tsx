@@ -1,11 +1,12 @@
 import React from 'react';
 import { WorkoutPlanMap, DailyRecordData } from '../types';
-import { dayNames, monthNames, planned } from '../constants';
+import { DEFAULT_SLEEP_GOAL, dayNames, monthNames, planned } from '../constants';
 
 interface DayDetailProps {
   selectedDate: string;
   plans: WorkoutPlanMap;
   record: DailyRecordData;
+  sleepGoal?: string;
   avatarUrl: string | null;
   saveState: string;
   onUpdateRecord: (updated: Partial<DailyRecordData>) => void;
@@ -16,6 +17,7 @@ export const DayDetail: React.FC<DayDetailProps> = ({
   selectedDate,
   plans,
   record,
+  sleepGoal = DEFAULT_SLEEP_GOAL,
   avatarUrl,
   saveState,
   onUpdateRecord,
@@ -29,9 +31,10 @@ export const DayDetail: React.FC<DayDetailProps> = ({
   const currentPlan = planned(selectedDate, plans);
   const planLabel = currentPlan ? currentPlan.label : 'Dinlenme günü';
   const planTypeClass = currentPlan ? currentPlan.type : 'rest';
+  const sleepTarget = sleepGoal || DEFAULT_SLEEP_GOAL;
 
   const sleepResult = record.bed
-    ? record.bed <= '21:30'
+    ? record.bed <= sleepTarget
       ? 'Hedef saatinde veya önce'
       : 'Hedeften sonra'
     : 'Yatış saatini kaydet';
@@ -72,7 +75,7 @@ export const DayDetail: React.FC<DayDetailProps> = ({
       {/* Sleep Block */}
       <div className="block">
         <div className="block-title">
-          🌙 Uyku <small>Hedef: 21:30'da yatakta</small>
+          🌙 Uyku <small>Hedef yatış: {sleepTarget}</small>
         </div>
         <div className="time-row">
           <input
@@ -91,7 +94,7 @@ export const DayDetail: React.FC<DayDetailProps> = ({
             checked={record.sleepGoal}
             onChange={(e) => onUpdateRecord({ sleepGoal: e.target.checked })}
           />
-          <span>21:30 hedefinde yatağa girdim</span>
+          <span>{sleepTarget} hedefinde yatağa girdim</span>
         </label>
       </div>
 
