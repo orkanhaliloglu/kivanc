@@ -13,19 +13,19 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !anonKey || !serviceKey) return json({ error: 'Function secrets are not configured' }, 500);
+  if (!url || !serviceKey) return json({ error: 'Function secrets are not configured' }, 500);
   const authorization = req.headers.get('Authorization');
   if (!authorization) return json({ error: 'Unauthorized' }, 401);
 
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  if (authError || !authData.user) return json({ error: 'Unauthorized' }, 401);
-  const { data: isAdmin, error: profileError } = await userClient.rpc('is_ritim_admin');
-  if (profileError) return json({ error: `Admin role check failed: ${profileError.message}` }, 500);
-  if (isAdmin !== true) return json({ error: 'Admin access required' }, 403);
+  const token = authorization.replace(/^Bearer\s+/i, '');
   const adminClient = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: authData, error: authError } = await adminClient.auth.getUser(token);
+  if (authError || !authData.user) return json({ error: 'Unauthorized' }, 401);
+  const { data: callerProfile, error: profileError } = await adminClient
+    .from('profiles').select('role').eq('id', authData.user.id).maybeSingle();
+  if (profileError) return json({ error: `Admin role check failed: ${profileError.message}` }, 500);
+  if (callerProfile?.role !== 'admin') return json({ error: 'Admin access required' }, 403);
 
   let input: { action?: string; email?: string; user_id?: string; password?: string; full_name?: string };
   try { input = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
@@ -35,9 +35,7 @@ Deno.serve(async (req) => {
     if (!userId || !password || password.length < 8) {
       return json({ error: 'A user ID and a password of at least 8 characters are required' }, 400);
     }
-    // Read through the authenticated admin session so the existing admin RLS policy
-    // authorizes profile lookup; the service-role key does not need table grants.
-    const { data: target, error: targetError } = await userClient
+    const { data: target, error: targetError } = await adminClient
       .from('profiles').select('id,role').eq('id', userId).maybeSingle();
     if (targetError) return json({ error: `Target user lookup failed: ${targetError.message}` }, 500);
     if (!target || target.role !== 'athlete') return json({ error: 'Only athlete accounts can be reset' }, 403);

@@ -247,7 +247,30 @@ export const App: React.FC = () => {
       }
     });
 
-    const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        client
+          .from('profiles')
+          .select('id,email,full_name,role,sleep_goal')
+          .eq('id', session.user.id)
+          .single()
+          .then(({ data: profileData, error }) => {
+            const recoveryProfile: Profile = !error && profileData
+              ? (profileData as Profile)
+              : {
+                  id: session.user.id,
+                  email: session.user.email || '',
+                  full_name:
+                    (session.user.user_metadata?.full_name as string) ||
+                    (session.user.email ? session.user.email.split('@')[0] : 'Kullanıcı'),
+                  role: 'athlete',
+                  sleep_goal: DEFAULT_SLEEP_GOAL,
+                };
+            enterSession(recoveryProfile).then(() => setShowPassword(true));
+          });
+        return;
+      }
+
       if (!session) {
         setProfile(null);
         setActiveUserId(null);
